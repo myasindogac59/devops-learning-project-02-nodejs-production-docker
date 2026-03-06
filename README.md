@@ -37,7 +37,7 @@ Tek bir komutla (`docker compose up`) tüm uygulama ayağa kalkar:
 
 ### Çalıştır
 ```bash
-git clone https://github.com/KULLANICI_ADIN/nodejs-mongodb-app.git
+git clone https://github.com/myasindogac59/nodejs-mongodb-app.git
 cd nodejs-mongodb-app
 docker compose up -d --build
 ```
