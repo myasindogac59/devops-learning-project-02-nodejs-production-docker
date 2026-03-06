@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>📝 Notes App</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 8px;
+      color: #38bdf8;
+    }
+
+    .subtitle {
+      color: #64748b;
+      margin-bottom: 32px;
+      font-size: 0.9rem;
+    }
+
+
+    .form-card {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 32px;
+      border: 1px solid #334155;
+    }
+
+    .form-card h2 {
+      margin-bottom: 16px;
+      font-size: 1rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    input, textarea {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    input:focus, textarea:focus {
+      border-color: #38bdf8;
+    }
+
+    textarea { height: 100px; resize: vertical; }
+
+    button {
+      background: #38bdf8;
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 24px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: background 0.2s;
+    }
+
+    button:hover { background: #7dd3fc; }
+    button:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+
+
+    .notes-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .notes-header h2 { color: #94a3b8; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; }
+    .badge { background: #1e293b; border: 1px solid #334155; border-radius: 20px; padding: 4px 12px; font-size: 0.8rem; color: #38bdf8; }
+
+    .note-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 12px;
+      transition: border 0.2s;
+    }
+
+    .note-card:hover { border-color: #38bdf8; }
+
+    .note-title {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 8px;
+      color: #f1f5f9;
+    }
+
+    .note-content {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .note-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .note-date { font-size: 0.75rem; color: #475569; }
+
+    .delete-btn {
+      background: transparent;
+      color: #f87171;
+      border: 1px solid #f87171;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .delete-btn:hover { background: #f87171; color: #0f172a; }
+
+    .status {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .status.success { background: #064e3b; color: #6ee7b7; border: 1px solid #059669; display: block; }
+    .status.error   { background: #450a0a; color: #fca5a5; border: 1px solid #dc2626; display: block; }
+
+    .empty {
+      text-align: center;
+      padding: 40px;
+      color: #475569;
+    }
+
+    .loading { text-align: center; padding: 20px; color: #475569; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <h1>📝 Notes App</h1>
+    <p class="subtitle">Docker + Node.js + MongoDB — Proje 2</p>
+
+    <div class="form-card">
+      <h2>Yeni Not</h2>
+      <div id="status" class="status"></div>
+      <input type="text" id="title" placeholder="Başlık..." />
+      <textarea id="content" placeholder="İçerik..."></textarea>
+      <button id="addBtn" onclick="addNote()">+ Not Ekle</button>
+    </div>
+
+  
+    <div class="notes-header">
+      <h2>Notlar</h2>
+      <span class="badge" id="count">0 not</span>
+    </div>
+
+    <div id="notes-list">
+      <div class="loading">Yükleniyor...</div>
+    </div>
+
+  </div>
+
+  <script>
+    const API = '';  
+    function showStatus(msg, type) {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.className = `status ${type}`;
+      setTimeout(() => el.className = 'status', 3000);
+    }
+
+    function formatDate(dateStr) {
+      return new Date(dateStr).toLocaleString('tr-TR');
+    }
+
+    async function loadNotes() {
+      try {
+        const res  = await fetch(`${API}/notes`);
+        const data = await res.json();
+        const list = document.getElementById('notes-list');
+        const countEl = document.getElementById('count');
+
+        countEl.textContent = `${data.count} not`;
+
+        if (data.count === 0) {
+          list.innerHTML = '<div class="empty">Henüz not yok. İlk notunu ekle! 🚀</div>';
+          return;
+        }
+
+        list.innerHTML = data.data.map(note => `
+          <div class="note-card" id="note-${note._id}">
+            <div class="note-title">${note.title}</div>
+            <div class="note-content">${note.content}</div>
+            <div class="note-footer">
+              <span class="note-date">${formatDate(note.createdAt)}</span>
+              <button class="delete-btn" onclick="deleteNote('${note._id}')">🗑 Sil</button>
+            </div>
+          </div>
+        `).join('');
+
+      } catch (err) {
+        document.getElementById('notes-list').innerHTML =
+          '<div class="empty">API\'ye bağlanılamadı.</div>';
+      }
+    }
+
+    async function addNote() {
+      const title   = document.getElementById('title').value.trim();
+      const content = document.getElementById('content').value.trim();
+      const btn     = document.getElementById('addBtn');
+
+      if (!title || !content) {
+        showStatus('Başlık ve içerik zorunlu!', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Ekleniyor...';
+
+      try {
+        const res = await fetch(`${API}/notes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, content })
+        });
+
+        if (!res.ok) throw new Error();
+
+        document.getElementById('title').value   = '';
+        document.getElementById('content').value = '';
+        showStatus('Not eklendi!', 'success');
+        loadNotes();
+
+      } catch {
+        showStatus('Not eklenemedi!', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '+ Not Ekle';
+      }
+    }
+
+    async function deleteNote(id) {
+      if (!confirm('Bu notu silmek istediğine emin misin?')) return;
+
+      try {
+        await fetch(`${API}/notes/${id}`, { method: 'DELETE' });
+        document.getElementById(`note-${id}`).remove();
+        showStatus('Not silindi.', 'success');
+        loadNotes();
+      } catch {
+        showStatus('Silinemedi!', 'error');
+      }
+    }
+
+    loadNotes();
+  </script>
+</body>
+</html>
